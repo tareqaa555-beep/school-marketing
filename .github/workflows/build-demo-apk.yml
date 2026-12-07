@@ -1,0 +1,47 @@
+name: Build demo Android APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/build-demo-apk.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Fetch and verify the supplied PWA bundle
+        run: |
+          curl --fail --location --retry 3 'https://tmpfiles.org/dl/1796657685.ee7fe0a426989f97/wUAViF0nmfA0/school-pwa-v8.zip' --output pwa.zip
+          echo '1e48eaedc370a904a981f94c74827d27b07fc11954f451563d1c4cbe23b87f1b  pwa.zip' | sha256sum --check
+          mkdir -p app/src/main/assets
+          unzip -q pwa.zip -d app/src/main/assets
+        working-directory: android-app
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+        working-directory: android-app
+      - name: Prepare APK release
+        run: cp android-app/app/build/outputs/apk/debug/app-debug.apk alriyada-schools-demo.apk
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view v1.0.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create v1.0.1 --repo "$GITHUB_REPOSITORY" --title 'Al-Riyada Schools demo Android APK' --notes 'Debug-signed Android WebView wrapper of the supplied PWA. Demonstration only; uses fake/demo data and is not a production school service.'
+          fi
+          gh release upload v1.0.1 alriyada-schools-demo.apk --repo "$GITHUB_REPOSITORY" --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alriyada-schools-demo-apk
+          path: alriyada-schools-demo.apk
+          if-no-files-found: error
