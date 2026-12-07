@@ -22,7 +22,7 @@ jobs:
           gradle-version: '8.9'
       - name: Fetch and verify the supplied PWA bundle
         run: |
-          curl --fail --location --retry 3 'https://tmpfiles.org/dl/1796657685.ee7fe0a426989f97/wUAViF0nmfA0/school-pwa-v8.zip' --output pwa.zip
+          curl --fail --location --retry 3 --user-agent 'Mozilla/5.0' --referer 'https://tmpfiles.org/' 'https://tmpfiles.org/dl/1796658273.3641b900ce2b4834/wVAGiP7ydEJe/school-pwa-v8.zip' --output pwa.zip
           echo '1e48eaedc370a904a981f94c74827d27b07fc11954f451563d1c4cbe23b87f1b  pwa.zip' | sha256sum --check
           mkdir -p app/src/main/assets
           unzip -q pwa.zip -d app/src/main/assets
